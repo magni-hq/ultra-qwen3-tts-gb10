@@ -68,6 +68,23 @@ def _trim_lead(b, it, max_ms=None):
     return b[2 * k * w:]
 
 
+DUMP_DIR = os.environ.get("UQT_DUMP_DIR")  # dev diagnostic (baseten v3): save codes of long requests
+DUMP_MIN = int(os.environ.get("UQT_DUMP_MIN_FRAMES", "1000"))
+
+
+def _dump_long(be, s, meta):
+    if not DUMP_DIR:
+        return
+    n = int(be.info[s].get("valid", 0))
+    if n < DUMP_MIN:
+        return
+    import torch
+    os.makedirs(DUMP_DIR, exist_ok=True)
+    torch.save({"codes": be.codes[s, :n].cpu(), "frames": n, "text": meta.get("text"), "rid": meta.get("id"),
+                "max_frames": be.info[s].get("max_frames")}, os.path.join(DUMP_DIR, f"long_{meta.get('id')}_{n}.pt"))
+    print(f"[uqt.engine_proc] dumped long request {meta.get('id')} frames={n}", flush=True)
+
+
 def _emit(be, outs, cancelled, frames):
     """Append AUDIO/END frames for finished decodes; release flushed slots."""
     for s, b, fin in outs:
@@ -89,6 +106,7 @@ def _emit(be, outs, cancelled, frames):
         if fin:
             frames.append(HDR.pack(END, rid, 0))
             cancelled.discard(rid)
+            _dump_long(be, s, meta)
             be.release(s)
 
 
@@ -264,7 +282,7 @@ def serve(eng, be, conn, K=2, admit_per_iter=16, max_frames=int(os.environ.get("
                     conn.sendall(HDR.pack(ERR, rid, len(msg)) + msg)
                     continue
                 taken.add(slot)
-                batch.append((slot, p, max_frames, {"id": rid, "recv": req["_recv"], "admit": time.perf_counter()}))
+                batch.append((slot, p, max_frames, {"id": rid, "recv": req["_recv"], "admit": time.perf_counter(), "text": req["input"]}))
             # the newest request takes the fast lane (run after the batched step is launched, below)
             # fast lane only while the GPU has slack: under load its concurrent work slows the batched step
             fast = batch.pop() if (fast_lane and batch and len(be.active()) <= FAST_MAX) else None
