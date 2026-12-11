@@ -44,3 +44,18 @@ def runaway(history, window: int = None, max_distinct: int = None) -> bool:
     if window <= 0 or max_distinct <= 0 or len(history) < window:
         return False
     return len(set(history[-window:])) <= max_distinct
+
+
+def step_slot(it: dict, row, K: int, eos: int) -> int:
+    """Book one collected chunk of K code0 tokens for a slot. Returns the valid frame count k; sets it["done"]
+    on EOS, the frame budget, or a runaway loop (then it["runaway"] = True)."""
+    k = row.index(eos) if eos in row else K
+    k = min(k, it["max_frames"] - it["frames"])
+    it["frames"] += K
+    hist = it.setdefault("c0h", [])
+    hist.extend(row[:k])
+    loop = runaway(hist)
+    if k < K or it["frames"] >= it["max_frames"] or loop:
+        it["done"] = True
+        it["runaway"] = loop
+    return k

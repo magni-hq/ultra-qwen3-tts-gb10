@@ -31,3 +31,72 @@ def test_runaway_off_switches():
     loop = [5] * 50
     assert runaway(loop, window=0, max_distinct=2) is False
     assert runaway(loop, window=36, max_distinct=0) is False
+
+
+# ---- step_slot: the per-slot bookkeeping batch_engine.collect runs for every chunk
+import ast
+import pathlib
+
+from uqt.guards import step_slot
+
+EOS = 2150
+
+
+def _slot(max_frames):
+    return {"frames": 0, "max_frames": max_frames, "done": False}
+
+
+def test_step_slot_eos_ends_with_valid_prefix():
+    it = _slot(400)
+    assert step_slot(it, [11, 12, EOS, 0], 4, EOS) == 2
+    assert it["done"] is True and it["runaway"] is False and it["c0h"] == [11, 12]
+
+
+def test_step_slot_budget_ends_at_cap():
+    it = _slot(6)
+    assert step_slot(it, [1, 2, 3, 4], 4, EOS) == 4 and it["done"] is False
+    assert step_slot(it, [5, 6, 7, 8], 4, EOS) == 2 and it["done"] is True
+
+
+def test_step_slot_loop_stops_before_cap():
+    it = _slot(400)
+    n = 0
+    while not it["done"]:
+        step_slot(it, [7, 9, 7, 9], 4, EOS)
+        n += 1
+    assert it["runaway"] is True and it["frames"] == 36 and n == 9
+
+
+def test_step_slot_normal_codes_keep_going():
+    it = _slot(400)
+    for i in range(20):
+        step_slot(it, [4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3], 4, EOS)
+    assert it["done"] is False and it["frames"] == 80
+
+
+# ---- wiring: every served admit path caps by text, and collect books through step_slot
+SRC = pathlib.Path(__file__).resolve().parent.parent / "uqt"
+
+
+def _admit_caps(path):
+    tree = ast.parse((SRC / path).read_text())
+    caps = []
+    for n in ast.walk(tree):
+        if (isinstance(n, ast.Call) and isinstance(n.func, ast.Attribute) and n.func.attr == "append"
+                and isinstance(n.func.value, ast.Name) and n.func.value.id == "batch"
+                and n.args and isinstance(n.args[0], ast.Tuple) and len(n.args[0].elts) == 4):
+            caps.append(ast.unparse(n.args[0].elts[2]))
+    return caps
+
+
+def test_served_admit_paths_use_frame_cap():
+    # selfwarm (fixed warm-up prompts) is the only uncapped admit
+    assert sorted(_admit_caps("engine_proc.py")) == sorted(["guards.frame_cap(req['input'], max_frames)", "max_frames"])
+    assert _admit_caps("server.py") == ['guards.frame_cap(req[\'text\'], self.max_frames)']
+
+
+def test_collect_books_through_step_slot():
+    tree = ast.parse((SRC / "batch_engine.py").read_text())
+    fn = next(n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef) and n.name == "collect")
+    calls = [ast.unparse(c.func) for c in ast.walk(fn) if isinstance(c, ast.Call)]
+    assert "guards.step_slot" in calls

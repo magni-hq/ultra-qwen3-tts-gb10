@@ -28,6 +28,8 @@ from collections import deque
 
 import numpy as np
 
+from uqt import guards
+
 HDR = struct.Struct("<BII")
 REQ, AUDIO, END, ERR, CANCEL, READY = 1, 2, 3, 4, 5, 6
 
@@ -255,7 +257,7 @@ def serve(eng, be, conn, K=2, admit_per_iter=16, max_frames=400, fast_lane=True)
                     conn.sendall(HDR.pack(ERR, rid, len(msg)) + msg)
                     continue
                 taken.add(slot)
-                batch.append((slot, p, max_frames, {"id": rid, "recv": req["_recv"], "admit": time.perf_counter()}))
+                batch.append((slot, p, guards.frame_cap(req["input"], max_frames), {"id": rid, "recv": req["_recv"], "admit": time.perf_counter()}))
             # the newest request takes the fast lane (run after the batched step is launched, below)
             # fast lane only while the GPU has slack: under load its concurrent work slows the batched step
             fast = batch.pop() if (fast_lane and batch and len(be.active()) <= FAST_MAX) else None

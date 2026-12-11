@@ -466,14 +466,7 @@ class BatchEngine:
         valid = []
         for s, row in zip(act, c0):
             it = self.info[s]
-            k = row.index(self.e.eos) if self.e.eos in row else K
-            k = min(k, it["max_frames"] - it["frames"])
-            it["frames"] += K
-            hist = it.setdefault("c0h", [])
-            hist.extend(row[:k])
-            if k < K or it["frames"] >= it["max_frames"] or guards.runaway(hist):
-                it["done"] = True
-                it["runaway"] = guards.runaway(hist)
+            k = guards.step_slot(it, row, K, self.e.eos)
             it["valid"] = it.get("valid", 0) + k
             valid.append(k)
         return act, chunk, valid
