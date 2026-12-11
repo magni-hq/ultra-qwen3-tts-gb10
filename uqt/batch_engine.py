@@ -11,6 +11,8 @@ from __future__ import annotations
 
 import time
 
+from uqt import guards
+
 import os
 
 import torch
@@ -467,8 +469,11 @@ class BatchEngine:
             k = row.index(self.e.eos) if self.e.eos in row else K
             k = min(k, it["max_frames"] - it["frames"])
             it["frames"] += K
-            if k < K or it["frames"] >= it["max_frames"]:
+            hist = it.setdefault("c0h", [])
+            hist.extend(row[:k])
+            if k < K or it["frames"] >= it["max_frames"] or guards.runaway(hist):
                 it["done"] = True
+                it["runaway"] = guards.runaway(hist)
             it["valid"] = it.get("valid", 0) + k
             valid.append(k)
         return act, chunk, valid

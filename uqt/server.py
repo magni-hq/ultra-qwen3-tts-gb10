@@ -19,6 +19,8 @@ import time
 
 import numpy as np
 
+from uqt import guards
+
 STATE = {"ready": False}
 
 
@@ -61,7 +63,7 @@ class BatchWorker(_Worker):
                         break
                     taken.add(slot)
                     p = eng.build_prompt("custom", text=req["text"], language=req["language"], speaker=req["voice"])
-                    batch.append((slot, p, self.max_frames, req))
+                    batch.append((slot, p, guards.frame_cap(req["text"], self.max_frames), req))
                 if batch:
                     be.admit_many(batch)
                 slots, chunk, valid = be.collect(handle) if handle is not None else be.generate(K)
@@ -91,7 +93,7 @@ class SingleWorker(_Worker):
             while True:
                 req = self.q.get()
                 p = self.eng.build_prompt("custom", text=req["text"], language=req["language"], speaker=req["voice"])
-                for w in self.eng.stream(p, schedule=self.schedule):
+                for w in self.eng.stream(p, schedule=self.schedule, max_frames=guards.frame_cap(req["text"], 2048)):
                     req["loop"].call_soon_threadsafe(req["out"].put_nowait, _pcm(w))
                 req["loop"].call_soon_threadsafe(req["out"].put_nowait, None)
 
