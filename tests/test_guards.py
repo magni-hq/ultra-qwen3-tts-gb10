@@ -74,6 +74,21 @@ def test_step_slot_normal_codes_keep_going():
     assert it["done"] is False and it["frames"] == 80
 
 
+
+def test_step_slot_loop_after_normal_speech_stops_36_frames_in():
+    it = _slot(400)
+    for i in range(10):
+        step_slot(it, [4 * i, 4 * i + 1, 4 * i + 2, 4 * i + 3], 4, EOS)
+    n = 0
+    while not it["done"]:
+        step_slot(it, [7, 9, 7, 9], 4, EOS)
+        n += 1
+    assert it["runaway"] is True and it["frames"] == 76 and n == 9
+
+
+def test_cap_weights_hangul_as_cjk():
+    assert frame_cap("\uc548\ub155", 400, per_char=2.0, cjk_per_char=4.0, floor=0) == 8
+
 # ---- wiring: every served admit path caps by text, and collect books through step_slot
 SRC = pathlib.Path(__file__).resolve().parent.parent / "uqt"
 
