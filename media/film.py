@@ -373,6 +373,6 @@ def overlay(t, pts, data):
             if key in pts:
                 x, y = pts[key]
                 out.append({"text": name, "x": x, "y": y, "size": 32, "weight": "Regular", "a": _e((t - 23.9) / 0.5), "color": c})
-        out.append({"text": "github.com/amw720386/ultra-qwen3-tts-gb10", "x": 0.047, "y": 0.93, "size": 30, "weight": "Regular", "a": _e((t - 26.2) / 0.6)})
+        out.append({"text": "github.com/magni-hq/ultra-qwen3-tts-gb10", "x": 0.047, "y": 0.93, "size": 30, "weight": "Regular", "a": _e((t - 26.2) / 0.6)})
         out.append({"svg": "magni-lockup-on-dark.svg", "x": 0.885, "y": 0.92, "w": 230, "a": _e((t - 26.2) / 0.6)})
     return out
