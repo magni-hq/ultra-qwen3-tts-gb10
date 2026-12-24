@@ -3,8 +3,8 @@
 project:
   name: ultra-qwen3-tts-gb10
   emoji: "🔊"
-  tagline: The fastest Qwen3-TTS engine for a GB10.
-  repo: amw720386/ultra-qwen3-tts-gb10
+  tagline: A fast Qwen3-TTS engine for a GB10.  # "fastest" is UNVERIFIED in the fair registry; README says so
+  repo: magni-hq/ultra-qwen3-tts-gb10
 hero:
   title: ultra-qwen3-tts-gb10
   subtitle: Qwen3-TTS 1.7B · one GB10 · 1 to 256 streams

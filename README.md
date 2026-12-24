@@ -4,7 +4,7 @@
 
 # 🔊 ultra-qwen3-tts-gb10
 
-**The fastest Qwen3-TTS engine for a GB10.**
+**A fast Qwen3-TTS engine for a GB10.** *("Fastest" is UNVERIFIED: the comparison rows behind it are not yet verified in our fair-comparison registry; see [Throughput](#results).)*
 
 [![license: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE) ![model: Qwen3-TTS-12Hz-1.7B](https://img.shields.io/badge/model-Qwen3--TTS--12Hz--1.7B-6f42c1) ![GPU: NVIDIA GB10](https://img.shields.io/badge/GPU-NVIDIA%20GB10-76b900)
 
@@ -21,7 +21,7 @@ the work goes into reading fewer bytes per step.
 
 [![Launch film: one grey figure speaks, the head opens to show the model running, 128 figures speak at once, three crowds race to the first word, and two figures show how much more voice is generated in the same time](assets/launch-poster.jpg)](assets/launch.mp4)
 
-*Launch film (28 s). Click to play. The layer, step and stream counts, the start times and the throughput are the real ones. The last shot's two voices are drawn to the measured 3.1× ratio. The speech, and which tiles light, are illustrative. Made with [`media/film.py`](media/film.py).*
+*Launch film (28 s). Click to play. The layer, step and stream counts, the start times and the throughput are the real ones. The last shot's two voices are drawn to the measured 3.1× ratio (UNVERIFIED, see Throughput). The speech, and which tiles light, are illustrative. Made with [`media/film.py`](media/film.py).*
 
 <p align="center"><img src="assets/race.gif" width="900" alt="Three crowds of 128 press play together. Ours is heard after 0.32 s, sglang-omni after 4.77 s, and vLLM-Omni is still silent"></p>
 
@@ -53,7 +53,7 @@ vLLM-Omni 0.32 and sglang-omni 0.2 ran at their default limits ([setups](docs/be
 
 "Voice heard" is when a listener hears speech: the first byte, plus any stall, plus the silence a clip opens with.
 
-- ✅ **Throughput:** 1.8× to 3.3× sglang-omni, and 3.1× vLLM-Omni as a geometric mean over the loads measured.
+- ✅ **Throughput (UNVERIFIED):** 1.8× to 3.3× sglang-omni, and 3.1× vLLM-Omni as a geometric mean over the loads measured. This engine runs hybrid FP8+FP4 weights with an INT8 KV cache; sglang-omni and vLLM-Omni ran bf16. Word error rate through the server is level with sglang-omni. The 3.3× cell is 1 client, 3 requests, 1 run per side. At 128 and 256 clients, sglang-omni's throughput counts only the requests its default queue admitted.
 - ✅ **Every request completed.** sglang-omni rejected 67 of 768 at 128 clients and 856 of 1,536 at 256, at its default queue limit.
 - ❌ **Behind:** real-time factor at 256 clients, 0.98 against 0.84 on the requests sglang-omni kept.
 - 🧪 **Not measured:** vLLM-Omni at 16 clients, and more than one GB10.
